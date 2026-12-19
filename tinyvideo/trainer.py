@@ -20,10 +20,9 @@ def train(epochs=20, batch=1, lr=0.0002, status=None):
     loader=DataLoader(ds,batch_size=max(1,int(batch)),shuffle=True,num_workers=0,pin_memory=device=="cuda")
     steps=1000
     betas=torch.linspace(0.0001,0.02,steps,device=device)
-    alphas=1.0-betas
-    alpha_bar=torch.cumprod(alphas,0)
+    alpha_bar=torch.cumprod(1.0-betas,0)
     amp=device=="cuda"
-    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    scaler=torch.cuda.amp.GradScaler(enabled=amp)
     model.train(); global_step=0
     for ep in range(int(epochs)):
         total=0.0
