@@ -8,7 +8,7 @@ def sinusoidal(t, dim):
     return torch.cat([x.sin(), x.cos()], dim=1)
 
 def prompt_vector(prompt, dim=128):
-    # Stable, dependency-free bag-of-character token embedding.
+    # Stable, dependency-free bag-of-word hash embedding; no external text encoder.
     import hashlib
     v = torch.zeros(dim)
     words = prompt.lower().split() or ["video"]
@@ -35,6 +35,6 @@ class TinyVideoDenoiser(nn.Module):
         self.blocks = nn.Sequential(Block(width), Block(width), Block(width))
         self.out = nn.Sequential(nn.GroupNorm(4,width), nn.SiLU(), nn.Conv3d(width,3,3,padding=1))
     def forward(self,x,t,cond):
-        e = self.time(sinusoidal(t,64)) + self.text(cond)
+        e = self.time(sinusoidal(t * 1000.0,64)) + self.text(cond)
         h = self.inp(x) + e[:,:,None,None,None]
         return self.out(self.blocks(h))
