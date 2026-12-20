@@ -75,7 +75,7 @@ def train(args):
         start = int(saved.get("epoch", 0))
         print(f"Resuming at epoch {start}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-5)
-    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
+    scaler = torch.cuda.amp.GradScaler(enabled=device.type == "cuda")
     best = float("inf")
     for epoch in range(start, start + args.epochs):
         model.train()
