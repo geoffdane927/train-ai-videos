@@ -56,14 +56,19 @@ def read_hypersim_hdf5(path):
     if data.shape[-1] != 3:
         raise ValueError(f"Expected RGB image, got shape {data.shape}")
 
+    was_integer = np.issubdtype(data.dtype, np.integer)
+    integer_max = np.iinfo(data.dtype).max if was_integer else None
     data = data.astype(np.float32)
-    if np.issubdtype(data.dtype, np.integer) or data.max(initial=0) > 255:
-        data /= 65535.0 if data.max(initial=0) > 255 else 255.0
-    # Hypersim color frames are linear HDR. A simple Reinhard + gamma display transform
-    # makes them suitable as RGB targets while retaining their scene detail.
-    data = np.maximum(data, 0.0)
-    data = data / (1.0 + data)
-    data = np.power(np.clip(data, 0.0, 1.0), 1.0 / 2.2)
+    if was_integer:
+        # Integer HDF5 images are already display-encoded; normalize without HDR tone mapping.
+        data /= float(integer_max)
+    else:
+        # Hypersim color frames are linear HDR. A Reinhard + gamma display transform
+        # makes them suitable as RGB targets while retaining their scene detail.
+        data = np.maximum(data, 0.0)
+        if data.max(initial=0) > 1.0:
+            data = data / (1.0 + data)
+        data = np.power(np.clip(data, 0.0, 1.0), 1.0 / 2.2)
     return Image.fromarray(np.clip(data * 255.0, 0, 255).astype(np.uint8), "RGB")
 
 
