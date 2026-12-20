@@ -1,39 +1,70 @@
-# TinyVideo Studio
+# Lumen Vale — AI Hybrid Rendering Game
 
-A deliberately small, local-first video-model trainer for low-end Windows PCs. It downloads video candidates from Wikimedia Commons, extracts 64x64 RGB clips, trains a tiny text-conditioned video diffusion model, and generates MP4 previews.
+A small first-person exploration game built specifically to train and test a faithful AI graphics-enhancement model.
 
-## Target hardware and performance
+The game renders a compact ray-cast world twice for training:
+- **Input:** a lower-resolution, simplified game frame.
+- **Target:** the exact same camera and world rendered at 2× resolution with richer material detail, lighting, and shading.
 
-Designed for modest GPUs such as a GTX 1660 SUPER (6 GB VRAM), with batch size 1 and CUDA FP16 mixed precision. The denoiser uses narrow, factorized depthwise 3D convolutions to reduce compute while still mixing information across time. CUDA convolution benchmarking is enabled.
+The model learns the difference between those two views. At runtime it upscales the live game image and adds learned detail while preserving scene layout and object placement.
 
-Generated videos are **64x64 pixels, exactly 30 frames, at 6 fps** (5 seconds). Training clips are sampled at 6 fps too. Older short processed datasets are automatically interpolated to 30 frames for compatibility, although reprocessing original videos gives better temporal detail.
+## What this is (and is not)
 
-## Changes in this update
+This is a purpose-built research prototype, not a pretrained photorealism package. The included game renderer creates aligned synthetic training pairs, so you do not need to download videos or use copyrighted game footage. A model trained from scratch will improve sharpness, texture, and lighting consistency, but will not immediately turn every scene into real-world photography. Better results require more training views and future improvements to the teacher renderer.
 
-- Replaced the expensive full-width 3D residual stack with a smaller factorized spatial/temporal network.
-- Added a temporal-motion loss to encourage frame-to-frame motion to follow the training clips.
-- Enabled CUDA mixed precision and optimized AdamW where supported.
-- Reduced default generation sampling to 20 steps; use 8-40 to trade speed for detail.
-- Standardized preprocessing and MP4 export at 30 frames and 6 fps.
+## Requirements
 
-## Install (Windows 10/11)
+- Windows 10/11, 64-bit Python 3.10 or 3.11
+- NVIDIA GPU recommended; designed around 6 GB VRAM
+- About 2 GB free disk space for Python packages and generated training data
+- CUDA-enabled PyTorch is installed by the setup script when available; CPU fallback is supported
 
-1. Install Python 3.10 or 3.11 (64-bit).
-2. Install FFmpeg and ensure it is on PATH.
-3. Run install.bat, then start.bat.
+## Quick start
 
-The installer attempts to install CUDA-enabled PyTorch for compatible NVIDIA GPUs. CPU mode is available but substantially slower.
+1. Extract the repository ZIP.
+2. Double-click `install.bat`.
+3. Double-click `train.bat` to generate paired game views and train the model.
+4. Double-click `play.bat` to explore the game with AI enhancement enabled.
 
-## Workflow
+You can also run the commands manually:
 
-1. Search and download a small dataset.
-2. Review workspace/downloads/manifest.json and remove anything you do not have rights to use.
-3. Preprocess to 64x64, 30-frame clips at 6 fps.
-4. Train the model; checkpoints are stored in workspace/checkpoints/.
-5. Generate a 30-frame MP4 in workspace/generated/.
+```powershell
+python -m pip install -r requirements.txt
+python train.py --samples 800 --epochs 20
+python game.py
+```
 
-## Important limitations
+## Controls
 
-This remains an experimental toy-scale model, not a high-quality general-purpose text-to-video system. Prompt conditioning is a simple hashed bag-of-words, not a semantic language encoder. Temporal loss encourages learned motion but cannot guarantee consistency; training from scratch needs a varied dataset. Existing checkpoints from the previous network layout are incompatible: move or delete workspace/checkpoints/latest.pt and train a fresh checkpoint after updating.
+- WASD: move
+- Mouse: look around
+- Shift: move faster
+- F: toggle AI enhancement
+- Tab: release/capture mouse
+- Esc: quit
 
-Only use training material you are permitted to download and train on. Review source licenses, attribution, and site terms; the downloader records available metadata.
+## Training workflow
+
+`train.py` creates deterministic game scenes and records paired low/high-quality images in `workspace/dataset/`. It then trains a compact 2× residual upscaler. Checkpoints are written to `workspace/checkpoints/best.pt`.
+
+The loss combines pixel reconstruction and edge/gradient matching. This encourages the network to add fine detail without moving edges or changing the world geometry.
+
+Run more training later to continue from the saved checkpoint:
+
+```powershell
+python train.py --samples 1200 --epochs 20 --resume
+```
+
+## Performance
+
+The live game renders a small frame, runs a compact CNN on CUDA when available, and scales the result to the window. The AI model is optional: the game remains playable with ordinary bilinear upscaling if no checkpoint exists or enhancement is toggled off. Lower the window scale in `settings.py` if performance is poor.
+
+## Project layout
+
+- `game.py`: playable first-person game and live model inference
+- `renderer.py`: deterministic ray-cast renderer and high-quality teacher pass
+- `model.py`: compact 2× enhancement network
+- `train.py`: paired-data generation and training loop
+- `settings.py`: resolution, movement, and model settings
+
+All generated data and checkpoints stay locally in `workspace/`. No gameplay is uploaded.

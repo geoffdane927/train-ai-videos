@@ -1,0 +1,9 @@
+LOW_WIDTH = 160
+LOW_HEIGHT = 90
+WINDOW_SCALE = 4
+FOV = 1.05
+MOVE_SPEED = 2.6
+RUN_MULTIPLIER = 1.7
+MODEL_PATH = "workspace/checkpoints/best.pt"
+DATASET_DIR = "workspace/dataset"
+CHECKPOINT_DIR = "workspace/checkpoints"
